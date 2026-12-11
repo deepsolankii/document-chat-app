@@ -10,6 +10,8 @@ services:
       POSTGRES_DB: docchat
     volumes:
       - db-data:/var/lib/postgresql/data
+    # Exposed on 5433 so `pnpm eval` and `pnpm db:migrate` can reach it from your machine
+    ports: ["5433:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d docchat"]
       interval: 2s
