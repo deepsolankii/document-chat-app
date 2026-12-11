@@ -10,3 +10,5 @@ coverage/
 .turbo/
 storage/
 eval/results/*.json
+next-env.d.ts
+*.tsbuildinfo
