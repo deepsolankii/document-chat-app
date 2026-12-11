@@ -6,6 +6,10 @@ import { normalize } from "./vector.js";
 
 const EMBED_BATCH = 100; // texts per embedContent request
 
+// Without a deadline a stalled request would leave an upload on "Processing" or a chat
+// spinning until the lease runs out. Each attempt gets its own timer.
+const TIMEOUT_MS = { embed: 30_000, chat: 90_000, json: 45_000, pdfPage: 60_000 };
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function describe(err: unknown) {
@@ -65,6 +69,7 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
             config: {
               taskType: kind === "query" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT",
               outputDimensionality: EMBED_DIM,
+              abortSignal: AbortSignal.timeout(TIMEOUT_MS.embed),
             },
           }),
         );
@@ -84,7 +89,7 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
         ai.models.generateContentStream({
           model: opts.chatModel,
           contents: prompt,
-          config: { systemInstruction: system, temperature: 0.1 },
+          config: { systemInstruction: system, temperature: 0.1, abortSignal: AbortSignal.timeout(TIMEOUT_MS.chat) },
         }),
       );
       try {
@@ -107,6 +112,7 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
             temperature: 0.2,
             responseMimeType: "application/json",
             responseJsonSchema: schema,
+            abortSignal: AbortSignal.timeout(TIMEOUT_MS.json),
           },
         }),
       );
@@ -135,7 +141,7 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
               ],
             },
           ],
-          config: { temperature: 0 },
+          config: { temperature: 0, abortSignal: AbortSignal.timeout(TIMEOUT_MS.pdfPage) },
         }),
       );
       return (res.text ?? "").replace(/^```(?:markdown)?\s*|```\s*$/g, "").trim();
