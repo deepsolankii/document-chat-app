@@ -121,7 +121,7 @@ function DocumentItem({
 }) {
   const versionInput = useRef<HTMLInputElement>(null);
   const latest = doc.latest;
-  const pending = latest.id !== doc.current?.id;
+  const pending = !!doc.current && latest.id !== doc.current.id;
   const dot =
     latest.status === "ready"
       ? "bg-emerald-500"
