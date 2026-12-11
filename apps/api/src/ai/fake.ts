@@ -67,7 +67,8 @@ export function createFakeProvider(): AiProvider {
     },
     async generateJson<T>({ prompt }: { prompt: string }) {
       const text = /<document>([\s\S]*?)<\/document>/.exec(prompt)?.[1]?.trim() ?? "";
-      const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 20);
+      const plain = text.replace(/^#+\s*/gm, "").replace(/^\|.*$/gm, "");
+      const sentences = plain.split(/(?<=[.!?])\s+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length > 20);
       return {
         summary: sentences.slice(0, 2).join(" ") || "A short document.",
         questions: ["What is this document about?", "What are the key numbers in this document?"],

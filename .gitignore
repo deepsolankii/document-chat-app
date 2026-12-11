@@ -12,3 +12,4 @@ storage/
 eval/results/*.json
 next-env.d.ts
 *.tsbuildinfo
+apps/web/AGENTS.md
