@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { EMBED_DIM } from "../env.js";
 import { AppError } from "../lib/errors.js";
 import type { AiProvider, EmbedKind } from "./types.js";
@@ -8,6 +8,10 @@ const EMBED_BATCH = 100; // texts per embedContent request
 
 // Without a deadline a stalled request would leave an upload on "Processing" or a chat
 // spinning until the lease runs out. Each attempt gets its own timer.
+// Answers come from retrieved excerpts, so deep reasoning adds wait without adding accuracy.
+// gemini-3.8-flash defaults to medium; low gets the first words out much sooner.
+const THINKING = { thinkingLevel: ThinkingLevel.LOW };
+
 const TIMEOUT_MS = { embed: 30_000, chat: 90_000, json: 45_000, pdfPage: 60_000 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -89,7 +93,12 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
         ai.models.generateContentStream({
           model: opts.chatModel,
           contents: prompt,
-          config: { systemInstruction: system, temperature: 0.1, abortSignal: AbortSignal.timeout(TIMEOUT_MS.chat) },
+          config: {
+            systemInstruction: system,
+            temperature: 0.1,
+            thinkingConfig: THINKING,
+            abortSignal: AbortSignal.timeout(TIMEOUT_MS.chat),
+          },
         }),
       );
       try {
@@ -112,6 +121,7 @@ export function createGeminiProvider(opts: { apiKey: string; chatModel: string; 
             temperature: 0.2,
             responseMimeType: "application/json",
             responseJsonSchema: schema,
+            thinkingConfig: THINKING,
             abortSignal: AbortSignal.timeout(TIMEOUT_MS.json),
           },
         }),
