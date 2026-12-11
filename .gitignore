@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.vercel/
+.turbo/
+storage/
+eval/results/*.json
