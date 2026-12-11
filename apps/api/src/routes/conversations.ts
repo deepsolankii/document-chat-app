@@ -123,6 +123,9 @@ export function conversationsRouter() {
     res.flushHeaders();
     const send = (e: ChatEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
     send({ type: "user", message: toDto(userMsg!) });
+    // Proxies (Next's rewrite proxy, Vercel) drop a stream that's silent for ~30 s, and the model can
+    // think that long before its first word. An SSE comment every 10 s keeps the line open.
+    const heartbeat = setInterval(() => res.write(": ping\n\n"), 10_000);
 
     try {
       const answer = await answerQuestion({
@@ -149,6 +152,7 @@ export function conversationsRouter() {
       if (!(err instanceof AppError)) console.error(err);
       send({ type: "error", code: e.code, message: e.message });
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   });
