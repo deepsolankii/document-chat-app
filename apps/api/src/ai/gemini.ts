@@ -9,7 +9,7 @@ const EMBED_BATCH = 100; // texts per embedContent request
 // Without a deadline a stalled request would leave an upload on "Processing" or a chat
 // spinning until the lease runs out. Each attempt gets its own timer.
 // Answers come from retrieved excerpts, so deep reasoning adds wait without adding accuracy.
-// gemini-3.8-flash defaults to medium; low gets the first words out much sooner.
+// Low keeps answers quick on whichever chat model is configured.
 const THINKING = { thinkingLevel: ThinkingLevel.LOW };
 
 const TIMEOUT_MS = { embed: 30_000, chat: 90_000, json: 45_000, pdfPage: 60_000 };

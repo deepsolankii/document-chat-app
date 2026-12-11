@@ -8,7 +8,7 @@ const schema = z.object({
 
   GEMINI_API_KEY: z.string().optional(),
   AI_PROVIDER: z.enum(["gemini", "fake"]).optional(),
-  GEMINI_CHAT_MODEL: z.string().default("gemini-3.8-flash"),
+  GEMINI_CHAT_MODEL: z.string().default("gemini-3.5-flash-lite"),
   GEMINI_EMBED_MODEL: z.string().default("gemini-embedding-001"),
 
   SESSION_DAYS: z.coerce.number().default(7),

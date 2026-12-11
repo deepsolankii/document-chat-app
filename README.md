@@ -50,7 +50,7 @@ apps/web        Next.js 16 (App Router, Tailwind). Talks only to its own origin;
 apps/api        Express 5 + TypeScript. Auth, uploads, processing, retrieval, chat (SSE).
 packages/shared Zod schemas and types used by both.
 Postgres        pgvector (HNSW, cosine) + full-text search (GIN), Drizzle ORM and migrations.
-Gemini          gemini-3.8-flash for answers, gemini-embedding-001 (768 dims) for embeddings.
+Gemini          gemini-3.5-flash-lite for answers, gemini-embedding-001 (768 dims) for embeddings.
 ```
 
 **Ingestion.** An upload is stored in Postgres and processed in the background in batches of 5 pages, under a lease, so a serverless timeout just resumes on the next status poll. PDFs are read with `unpdf`, and text is rebuilt into lines and cells from its position on the page, which turns tables back into Markdown tables. When a page looks like a table that didn't come out cleanly, that one page is sent to Gemini to transcribe, and the result is only kept if at least 95% of the numbers on the page come through unchanged. Word files go through `mammoth` to Markdown. The chunker works per page (so citations have real page numbers), targets about 2,400 characters with a sentence of overlap, and never splits a table unless it is too big for one chunk, in which case it splits by rows and repeats the header. Each chunk is embedded with its document title and section heading in front of it.
@@ -75,7 +75,7 @@ Gemini          gemini-3.8-flash for answers, gemini-embedding-001 (768 dims) fo
 
 | Run | Retrieval hit | Answers | Citations | Not found | Injection |
 |---|---|---|---|---|---|
-| Gemini (gemini-3.8-flash, gemini-embedding-001) | to be filled | | | | |
+| Gemini (gemini-3.5-flash-lite, gemini-embedding-001) | to be filled | | | | |
 | Fake provider (plumbing check only) | 100% | 62% | 92% | 75% | 50% |
 
 The fake provider just quotes the closest passage, so its answer scores only show that the pipeline runs end to end. The Gemini row is the real result; per-question output is saved to `apps/api/eval/results/`.
@@ -95,6 +95,7 @@ The browser only talks to the web origin, so the session cookie is first-party a
 - **No LangChain or LlamaIndex.** The pipeline is a few hundred lines that I can read and test end to end, and the AI provider sits behind a small interface (Gemini in production, a fake in tests).
 - **Hybrid search** because pure vector search misses exact strings (codes, names, numbers) and pure keyword search misses paraphrases.
 - **Gemini free tier** because the brief needed a free deploy. Limits are set to protect the quota: 4 MB per file, 30 pages, 10 documents per user, 15 questions a minute.
+- **Gemini 3.5 Flash-Lite for answers.** In testing on the free tier, Gemini 3.8 Flash took 20 seconds or more to start an answer and sometimes over 45 seconds to summarise a file. Answers here come from retrieved excerpts, so the lighter model is enough and responds much faster. Set `GEMINI_CHAT_MODEL` to change it.
 
 ## Not built (yet)
 
