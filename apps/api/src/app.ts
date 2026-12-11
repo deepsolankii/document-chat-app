@@ -2,6 +2,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import { env } from "./env.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
+import { authRouter } from "./routes/auth.js";
 
 export function createApp() {
   const app = express();
@@ -15,6 +16,8 @@ export function createApp() {
   router.get("/health", (_req, res) => {
     res.json({ ok: true, ai: env.AI_PROVIDER });
   });
+
+  router.use("/auth", authRouter());
 
   app.use("/api", router);
   app.use("/", router);
