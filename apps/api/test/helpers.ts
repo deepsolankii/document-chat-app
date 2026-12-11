@@ -35,3 +35,30 @@ export async function waitForDocument(agent: Agent, id: string, timeoutMs = 15_0
   }
   throw new Error("document did not finish processing in time");
 }
+
+import type { ChatEvent } from "@app/shared";
+
+export async function newConversation(agent: Agent) {
+  const res = await agent.post("/api/conversations").send({});
+  if (res.status !== 201) throw new Error(`conversation failed: ${res.status}`);
+  return res.body.conversation.id as string;
+}
+
+/** Sends a question and parses the Server-Sent Events stream. */
+export async function ask(agent: Agent, conversationId: string, content: string, documentIds?: string[]) {
+  const res = await agent
+    .post(`/api/conversations/${conversationId}/messages`)
+    .send({ content, documentIds })
+    .buffer(true)
+    .parse((r, cb) => {
+      let data = "";
+      r.on("data", (c: Buffer) => (data += c.toString()));
+      r.on("end", () => cb(null, data));
+    });
+  const events: ChatEvent[] = String(res.body)
+    .split("\n\n")
+    .filter((l) => l.startsWith("data: "))
+    .map((l) => JSON.parse(l.slice(6)));
+  const final = events.find((e) => e.type === "final");
+  return { status: res.status, events, final: final?.type === "final" ? final.message : null, raw: res };
+}

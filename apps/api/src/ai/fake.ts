@@ -1,6 +1,7 @@
 import { EMBED_DIM } from "../env.js";
 import type { AiProvider } from "./types.js";
 import { normalize } from "./vector.js";
+import { bestQuote } from "../chat/citations.js";
 
 /**
  * A deterministic stand-in for the model, used by tests and when no GEMINI_API_KEY is set.
@@ -55,10 +56,9 @@ export function createFakeProvider(): AiProvider {
       }));
       let best: { id: string; sentence: string; score: number } | null = null;
       for (const ex of excerpts) {
-        for (const sentence of ex.text.split(/(?<=[.!?])\s+|\n+/)) {
-          const score = overlap(words(sentence), qWords);
-          if (score > 0 && (!best || score > best.score)) best = { id: ex.id, sentence: sentence.trim(), score };
-        }
+        const sentence = bestQuote(ex.text, question, 400).replace(/\n/g, " ");
+        const score = overlap(words(sentence), qWords);
+        if (score > 0 && (!best || score > best.score)) best = { id: ex.id, sentence, score };
       }
       const answer = best
         ? `(Demo AI, no model key set) The closest passage says: "${best.sentence}" [${best.id}]`

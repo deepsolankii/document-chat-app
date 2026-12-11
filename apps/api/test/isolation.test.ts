@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
-import { app, newUser, uploadText, waitForDocument } from "./helpers.js";
+import { retrieve } from "../src/chat/retrieve.js";
+import { app, ask, newConversation, newUser, uploadText, waitForDocument } from "./helpers.js";
 
 /**
  * "My documents are private." User B must never be able to see, read, change or delete
@@ -49,5 +50,34 @@ describe("isolation between users", () => {
     await request(app).get(`/api/documents/${aliceDocId}`).expect(401);
     await request(app).get(`/api/documents/${aliceDocId}/file`).expect(401);
     await request(app).delete(`/api/documents/${aliceDocId}`).expect(401);
+  });
+
+  it("never retrieves another user's chunks, even when asked for them by id", async () => {
+    const hits = await retrieve(bob.id, "What is Alice's salary in rupees?");
+    expect(hits).toEqual([]);
+    const byId = await retrieve(bob.id, "salary", { documentIds: [aliceDocId] });
+    expect(byId).toEqual([]);
+    // Alice herself does get it, so the search itself works.
+    const own = await retrieve(alice.id, "What is Alice's salary in rupees?");
+    expect(own[0]?.documentId).toBe(aliceDocId);
+  });
+
+  it("answers another user's question from their documents only", async () => {
+    const convo = await newConversation(bob.agent);
+    const { final } = await ask(bob.agent, convo, "What is Alice's salary?", [aliceDocId]);
+    expect(final?.notFound).toBe(true);
+    expect(JSON.stringify(final)).not.toContain("9,000,000");
+  });
+
+  it("keeps conversations private", async () => {
+    const aliceConvo = await newConversation(alice.agent);
+    await ask(alice.agent, aliceConvo, "What is my salary?");
+    const list = await bob.agent.get("/api/conversations").expect(200);
+    expect(list.body.conversations.map((c: { id: string }) => c.id)).not.toContain(aliceConvo);
+    await bob.agent.get(`/api/conversations/${aliceConvo}`).expect(404);
+    await bob.agent.post(`/api/conversations/${aliceConvo}/messages`).send({ content: "hello?" }).expect(404);
+    await bob.agent.delete(`/api/conversations/${aliceConvo}`).expect(404);
+    const still = await alice.agent.get(`/api/conversations/${aliceConvo}`).expect(200);
+    expect(still.body.messages).toHaveLength(2);
   });
 });
