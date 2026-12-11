@@ -30,8 +30,14 @@ export function ChatPanel({
   const [input, setInput] = useState("");
   const [streamText, setStreamText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Which chat the answer in flight belongs to. If the user opens another chat meanwhile, the
+  // answer is still saved on the server but must not be drawn into the chat now on screen.
+  const [streamFor, setStreamFor] = useState<string | null>(null);
+  const activeRef = useRef(conversationId);
+  activeRef.current = conversationId;
   const bottom = useRef<HTMLDivElement>(null);
   const busy = streamText !== null;
+  const showStream = busy && (streamFor === null || streamFor === conversationId);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -51,15 +57,20 @@ export function ChatPanel({
     setError(null);
     setInput("");
     setStreamText("");
+    setStreamFor(null);
     try {
       const id = conversationId ?? (await ensureConversation());
+      activeRef.current = activeRef.current ?? id;
+      setStreamFor(id);
+      const here = () => activeRef.current === id;
       await streamChat(id, { content }, (e: ChatEvent) => {
-        if (e.type === "user") setMessages((prev) => [...prev, e.message]);
-        else if (e.type === "delta") setStreamText((t) => (t ?? "") + e.text);
+        if (e.type === "user") {
+          if (here()) setMessages((prev) => [...prev, e.message]);
+        } else if (e.type === "delta") setStreamText((t) => (t ?? "") + e.text);
         else if (e.type === "final") {
-          setMessages((prev) => [...prev, e.message]);
+          if (here()) setMessages((prev) => [...prev, e.message]);
           setStreamText(null);
-        } else if (e.type === "error") setError(e.message);
+        } else if (e.type === "error" && here()) setError(e.message);
       });
       onAnswered();
     } catch (err) {
@@ -67,6 +78,7 @@ export function ChatPanel({
       setInput(content);
     } finally {
       setStreamText(null);
+      setStreamFor(null);
     }
   }
 
@@ -74,7 +86,7 @@ export function ChatPanel({
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-          {messages.length === 0 && !busy && (
+          {messages.length === 0 && !showStream && (
             <div className="py-16 text-center text-stone-500">
               <p className="text-lg font-medium text-stone-700">Ask anything about your documents</p>
               <p className="mt-1 text-sm">
@@ -95,7 +107,7 @@ export function ChatPanel({
               </div>
             ),
           )}
-          {busy && (
+          {showStream && (
             <div className="rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-stone-200">
               {streamText ? (
                 <Answer message={{ content: streamText, citations: [], notFound: false }} streaming />
