@@ -49,7 +49,9 @@ async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
       const daily = /per ?day|PerDay/i.test(message);
       const retryable = !daily && (status === 429 || status === 500 || status === 503);
       if (!retryable || i === tries - 1) break;
-      await sleep(2000 * 2 ** i + Math.random() * 500);
+      const wait = 2000 * 2 ** i + Math.random() * 500;
+      console.warn(`[ai] Gemini returned ${status}; retrying in ${(wait / 1000).toFixed(1)} s`);
+      await sleep(wait);
     }
   }
   throw toAppError(lastErr);
