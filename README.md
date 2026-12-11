@@ -41,6 +41,8 @@ pnpm eval        # 17-question eval, see below
 
 Tests run on a fake AI provider, so they need no key and no network.
 
+To run the eval against the Docker database, set `DATABASE_URL=postgres://postgres:postgres@localhost:5433/docchat` and your `GEMINI_API_KEY` in `apps/api/.env`, then `pnpm install && pnpm eval`.
+
 ## How it works
 
 ```
