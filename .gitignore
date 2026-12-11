@@ -9,7 +9,7 @@ coverage/
 .vercel/
 .turbo/
 storage/
-eval/results/*.json
+**/eval/results/*.json
 next-env.d.ts
 *.tsbuildinfo
 apps/web/AGENTS.md
