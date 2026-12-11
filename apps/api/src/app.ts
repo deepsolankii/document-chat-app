@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import { env } from "./env.js";
 import { errorHandler, notFoundHandler } from "./lib/errors.js";
 import { authRouter } from "./routes/auth.js";
+import { documentsRouter } from "./routes/documents.js";
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp() {
   });
 
   router.use("/auth", authRouter());
+  router.use("/documents", documentsRouter());
 
   app.use("/api", router);
   app.use("/", router);
